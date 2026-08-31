@@ -1,0 +1,62 @@
+# Deploys the committed site/ to GitHub Pages (riglane.dev).
+#
+# The site has no build step: site/ is the artifact. The workflow catalog data
+# is NOT committed here — the deploy clones riglane/riglane-catalog and copies
+# its served JSON (catalog/v1 + revoked.json) into the artifact, so the catalog
+# repository stays data-only and this repository stays site-only.
+#
+# Triggers:
+#   push to main        → production deploy
+#   nightly cron        → picks up catalog merges without needing a dispatch
+#   workflow_dispatch   → manual button
+#   repository_dispatch → the catalog repo can signal after a merge
+name: pages
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [catalog-updated, site-rebuild]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull the catalog data
+        run: |
+          git clone --depth 1 https://github.com/riglane/riglane-catalog.git /tmp/catalog
+          mkdir -p site/catalog
+          cp -r /tmp/catalog/site/catalog/v1 site/catalog/v1
+          cp /tmp/catalog/site/revoked.json site/revoked.json
+
+      # The riglane.dev outage class: a commit that silently loses the site.
+      # A deploy without these files must fail here, not serve 404s.
+      - name: Sanity — homepage, real 404, docs, demo, catalog index
+        run: |
+          test -f site/index.html
+          test -f site/404.html
+          test -f site/docs/index.html
+          test -f site/try/index.html
+          test -f site/catalog/v1/index.json
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

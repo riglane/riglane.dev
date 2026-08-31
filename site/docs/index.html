@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>riglane docs</title>
+<meta name="description" content="riglane documentation — getting started, authoring workflows, the Inbox and human gates.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<style>
+  .topbar .in { max-width: 1280px; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 34px 24px 90px;
+    display: grid; grid-template-columns: 210px minmax(0, 1fr) 190px; gap: 44px; }
+  @media (max-width: 1080px) { .wrap { grid-template-columns: 210px minmax(0, 1fr); } .toc { display: none; } }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; }
+    aside.side { border-bottom: 1px solid var(--line); padding-bottom: 14px; } }
+  aside.side { font-size: 14px; position: sticky; top: 78px; align-self: start; }
+  aside.side .sect { color: var(--muted); font-size: 11.5px; letter-spacing: .09em;
+    text-transform: uppercase; margin: 18px 0 7px; font-weight: 600; }
+  aside.side a { display: block; color: var(--ink); text-decoration: none; padding: 4px 0; }
+  aside.side a:hover { color: var(--brand); }
+  aside.side a.on { color: var(--brand); font-weight: 600; }
+  .toc { font-size: 13px; position: sticky; top: 78px; align-self: start; }
+  .toc .head { color: var(--muted); font-size: 11.5px; letter-spacing: .09em;
+    text-transform: uppercase; margin: 18px 0 8px; font-weight: 600; }
+  .toc a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0 3px 10px;
+    border-left: 2px solid var(--line); line-height: 1.45; }
+  .toc a.h3 { padding-left: 22px; }
+  .toc a:hover { color: var(--ink); }
+  .toc a.on { color: var(--brand); border-left-color: var(--brand); }
+  article { min-width: 0; max-width: 74ch; }
+  article h1 { font-size: 32px; letter-spacing: -.02em; margin: 8px 0 6px; }
+  article h2 { font-size: 21px; letter-spacing: -.01em; margin: 38px 0 10px;
+    padding-top: 8px; border-top: 1px solid var(--line); }
+  article h3 { font-size: 16.5px; margin: 26px 0 6px; }
+  article p, article li { font-size: 15.5px; color: var(--ink); }
+  article li { margin: 4px 0; }
+  article img { max-width: 100%; border-radius: 12px; }
+  article table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  article th, article td { text-align: left; border-bottom: 1px solid var(--line);
+    padding: 8px 12px 8px 0; vertical-align: top; }
+  article th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  article blockquote { margin: 16px 0; border-left: 3px solid var(--brand);
+    padding: 4px 16px; color: var(--muted); background: var(--card); border-radius: 0 10px 10px 0; }
+  article blockquote p { color: var(--muted); }
+  .err { color: var(--brand); }
+  .pagenav { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px;
+    padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="logo" href="/" aria-label="riglane home"><svg class="logomark" viewBox="0 0 100 22" aria-label="RIGLANE" role="img">
+    <defs><mask id="pxm">
+      <rect x="0" y="10" width="100" height="12" fill="#fff"/>
+      <rect x="0" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="4" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="16" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="30" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="38" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="54" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="56" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="68" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="78" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="92" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="98" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="2" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="4" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="12" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="22" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="28" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="30" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="32" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="36" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="40" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="44" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="46" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="48" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="54" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="64" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="78" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="82" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="84" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="88" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="94" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="0" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="2" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="4" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="6" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="18" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="20" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="22" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="24" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="28" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="30" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="32" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="34" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="36" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="38" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="40" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="48" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="50" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="52" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="56" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="58" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="62" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="64" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="66" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="68" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="70" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="72" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="74" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="76" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="78" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="80" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="84" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="86" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="88" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="92" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="94" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="96" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="0" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="2" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="4" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="6" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="8" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="10" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="12" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="14" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="16" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="18" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="22" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="24" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="26" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="28" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="30" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="32" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="34" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="36" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="40" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="42" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="44" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="46" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="48" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="52" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="58" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="62" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="64" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="66" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="68" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="70" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="72" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="74" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="76" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="78" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="80" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="82" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="84" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="86" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="88" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="90" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="92" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="94" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="96" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="98" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+    </mask></defs>
+    <text x="0" y="17" mask="url(#pxm)">RIGLANE</text>
+  </svg></a>
+  <a class="nav" href="/docs/" aria-current="page">Docs</a>
+  <a class="nav" href="/try/">Try</a>
+  <a class="nav" href="/workflows/">Workflows</a>
+  <span class="spacer"></span>
+  <a class="icon" href="https://github.com/riglane/riglane" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  <a class="icon" href="https://www.npmjs.com/package/riglane" aria-label="npm" title="npm"><svg viewBox="0 0 24 24" style="width:27px;height:27px"><path d="M0 7.334v9.332h6.666v1.556H12v-1.556h12V7.334H0zm6.666 7.776H5.333v-4.665H3.999v4.665H1.335V8.89h5.331v6.22zm4.001 0v1.556H8.001V8.89h5.334v6.22h-2.668zm12-6.22v6.22h-1.334v-4.665h-1.333v4.665h-1.333v-4.665h-1.334v4.665h-2.666V8.89h8z"/><path d="M10.665 10.445h1.336v3.109h-1.336z"/></svg></a>
+</div></header>
+<div class="wrap">
+  <aside class="side">
+    <input id="dsearch" type="search" placeholder="Search docs…" autocomplete="off"
+      style="width:178px;margin:14px 0 4px;padding:7px 11px;font:13.5px var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;outline:none">
+    <div id="dresults"></div>
+    <div id="side2"></div>
+  </aside>
+  <article id="doc"><p>Loading…</p></article>
+  <nav class="toc" id="toc" aria-label="On this page"></nav>
+</div>
+<script>
+const PAGES = [
+  { sect: 'Start here' },
+  { id: 'getting-started', title: 'Getting started' },
+  { id: 'workflows', title: 'Workflows' },
+  { id: 'inbox', title: 'The Inbox & human gates' },
+  { sect: 'Going deeper' },
+  { id: 'studio', title: 'The Studio' },
+  { id: 'tools-structs', title: 'Script tools & structs' },
+  { id: 'control-flow', title: 'Lanes, routes, loops' },
+  { id: 'specs', title: 'Specs & the spec guard' },
+  { id: 'community', title: 'Community workflows' },
+  { id: 'sharing', title: 'Sharing workflows' },
+  { id: 'architecture', title: 'Architecture' },
+];
+const side = document.getElementById('side2'), doc = document.getElementById('doc'), toc = document.getElementById('toc');
+const cur = new URLSearchParams(location.search).get('p') || 'getting-started';
+const flat = PAGES.filter(p => p.id);
+for (const p of PAGES) {
+  if (p.sect) { const d = document.createElement('div'); d.className = 'sect'; d.textContent = p.sect; side.append(d); }
+  else { const a = document.createElement('a'); a.href = '?p=' + p.id; a.textContent = p.title; if (p.id === cur) a.className = 'on'; side.append(a); }
+}
+
+// ── the TUI / CLI dual block ──────────────────────────────────────────────
+// Markdown carries: <div class="ways" data-ui="Projects → Initialize|optional hint" data-cli="riglane init ."></div>
+function hydrateWays(root) {
+  const TABS = ['Projects', 'Tools', 'Community', 'Settings'];
+  root.querySelectorAll('div.ways[data-cli]').forEach((el, i) => {
+    const esc = s => String(s || '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    const cli = el.dataset.cli || '';
+    const tab = el.dataset.tab || 'Projects';
+    const items = (el.dataset.items || '').split(';').filter(Boolean);
+    const sel = el.dataset.sel || '';
+    const keys = el.dataset.keys || 'Tab switch tab · ↑↓ move · Enter select · q quit';
+    const hint = el.dataset.hint || '';
+    const tabRow = TABS.map(t => '<b class="' + (t === tab ? 'on' : '') + '">' + t + '</b>').join('');
+    const rows = items.map(it => {
+      const on = it === sel;
+      return '<div class="row' + (on ? ' sel' : '') + '">' + (on ? '  ▸ ' : '    ') + esc(it) + '</div>';
+    }).join('');
+    const kbd = esc(keys).replace(/·/g, '&nbsp;·&nbsp;');
+    el.innerHTML =
+      '<div class="tabs"><button class="on">riglane ui</button><button>CLI</button></div>' +
+      '<div class="pane on"><div class="term"><div class="bar"><i></i><i></i><i></i><span>$ riglane</span></div>' +
+      '<div class="body"><div class="tabs2">' + tabRow + '</div>' + rows +
+      '<div class="keys">' + kbd + '</div></div></div>' +
+      (hint ? '<div class="hint">' + esc(hint) + '</div>' : '') + '</div>' +
+      '<div class="pane"><pre><code>' + esc(cli) + '</code></pre></div>';
+    const tabs = el.querySelectorAll('.tabs button'), panes = el.querySelectorAll('.pane');
+    tabs.forEach((b, k) => b.addEventListener('click', () => {
+      tabs.forEach(x => x.classList.remove('on')); panes.forEach(x => x.classList.remove('on'));
+      b.classList.add('on'); panes[k].classList.add('on');
+    }));
+  });
+}
+
+// ── the right-hand legend: on-page headings with scroll-spy ──────────────
+function buildToc() {
+  const hs = doc.querySelectorAll('h2, h3');
+  if (!hs.length) { toc.innerHTML = ''; return; }
+  toc.innerHTML = '<div class="head">On this page</div>';
+  const links = [];
+  hs.forEach((h, i) => {
+    const id = h.id || ('s-' + i); h.id = id;
+    const a = document.createElement('a');
+    a.href = '#' + id; a.textContent = h.textContent;
+    if (h.tagName === 'H3') a.className = 'h3';
+    toc.append(a); links.push([h, a]);
+  });
+  const spy = () => {
+    let cur = links[0][1];
+    for (const [h, a] of links) if (h.getBoundingClientRect().top < 110) cur = a;
+    links.forEach(([, a]) => a.classList.toggle('on', a === cur));
+  };
+  addEventListener('scroll', spy, { passive: true }); spy();
+}
+
+// ── sidebar search: fetch-once index over every page's markdown ──────────
+const dsearch = document.getElementById('dsearch'), dresults = document.getElementById('dresults');
+let _idx = null;
+async function searchIndex() {
+  if (_idx) return _idx;
+  _idx = await Promise.all(flat.map(async p => {
+    try { const t = await (await fetch('content/' + p.id + '.md', { cache: 'no-store' })).text();
+      return { id: p.id, title: p.title, text: t.toLowerCase(), raw: t }; }
+    catch { return { id: p.id, title: p.title, text: '', raw: '' }; }
+  }));
+  return _idx;
+}
+function snippet(raw, q) {
+  const i = raw.toLowerCase().indexOf(q);
+  if (i < 0) return '';
+  const from = Math.max(0, i - 30);
+  return (from > 0 ? '…' : '') + raw.slice(from, i + q.length + 50).replace(/[#*`|<>\[\]()]/g, ' ').trim() + '…';
+}
+dsearch.addEventListener('input', async () => {
+  const q = dsearch.value.trim().toLowerCase();
+  if (q.length < 2) { dresults.innerHTML = ''; document.getElementById('side2').style.display = ''; return; }
+  const idx = await searchIndex();
+  const hits = idx.filter(p => p.text.includes(q) || p.title.toLowerCase().includes(q));
+  document.getElementById('side2').style.display = 'none';
+  dresults.innerHTML = hits.length ? '' : '<div style="color:var(--muted);font-size:13px;padding:6px 0">No matches.</div>';
+  for (const h of hits) {
+    const a = document.createElement('a');
+    a.href = '?p=' + h.id;
+    a.style.cssText = 'display:block;padding:7px 0;border-bottom:1px solid var(--line);text-decoration:none';
+    a.innerHTML = '<div style="color:var(--brand);font-weight:600;font-size:13.5px">' + h.title + '</div>' +
+      '<div style="color:var(--muted);font-size:12px;line-height:1.4">' + snippet(h.raw, q) + '</div>';
+    dresults.append(a);
+  }
+});
+
+(async () => {
+  if (!/^[a-z0-9-]+$/.test(cur)) { doc.innerHTML = '<p class="err">Unknown page.</p>'; return; }
+  try {
+    const r = await fetch('content/' + cur + '.md', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    doc.innerHTML = marked.parse(await r.text());
+    const t = doc.querySelector('h1'); if (t) document.title = t.textContent + ' — riglane docs';
+    hydrateWays(doc); buildToc();
+    const i = flat.findIndex(p => p.id === cur);
+    const nav = document.createElement('div'); nav.className = 'pagenav';
+    nav.innerHTML = (i > 0 ? `<a href="?p=${flat[i-1].id}">← ${flat[i-1].title}</a>` : '<span></span>') +
+      (i < flat.length - 1 ? `<a href="?p=${flat[i+1].id}">${flat[i+1].title} →</a>` : '<span></span>');
+    doc.append(nav);
+  } catch { doc.innerHTML = '<p class="err">This page is not written yet — see <a href="?p=getting-started">Getting started</a>.</p>'; }
+})();
+</script>
+</body>
+</html>

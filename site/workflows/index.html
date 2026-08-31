@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflows — the riglane catalog</title>
+<meta name="description" content="Shared riglane workflows: pointers with verified capability inventories. See exactly what a workflow can execute before you install it.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  :root {
+    --bg: #f4f2ec; --ink: #26221a; --muted: #6b6455; --brand: #c8502e; --line: #d8d2c4; --card: #fbfaf6;
+    --ok: #4a6741; --warn-bg: #f3e9d2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #191712; --ink: #e8e2d4; --muted: #948c7a; --brand: #e06a43; --line: #322e26; --card: #201d17;
+      --ok: #8aa87e; --warn-bg: #2b2415; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15.5px/1.7 var(--sans); }
+  a { color: var(--brand); }
+  nav { display: flex; gap: 22px; align-items: baseline; max-width: 920px; margin: 0 auto; padding: 22px 24px 0; }
+  nav .logo { font-weight: 700; letter-spacing: 2px; color: var(--brand); text-decoration: none; font-size: 17px; }
+  nav a:not(.logo) { color: var(--muted); text-decoration: none; font-size: 13.5px; }
+  nav a:not(.logo):hover, nav a[aria-current] { color: var(--ink); }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 24px 90px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 30px; max-width: 660px; }
+  /* index rows */
+  .row { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 12px; text-decoration: none; color: var(--ink); }
+  .row:hover { border-color: var(--brand); }
+  .row .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .row .name { font-weight: 700; color: var(--brand); }
+  .pill { font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; color: var(--muted); }
+  .counts { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+  .counts b { color: var(--ink); }
+  .row p { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+  /* entry page */
+  .crumb { margin-bottom: 22px; } .crumb a { display: inline-block; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13.5px; text-decoration: none; color: var(--ink); } .crumb a:hover { border-color: var(--brand); color: var(--brand); }
+  .halves { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 22px 0; }
+  @media (min-width: 760px) { .halves { grid-template-columns: 1fr 1fr; } }
+  .half { border-radius: 14px; padding: 18px 20px; }
+  .half h2 { margin: 0 0 4px; font-size: 15px; }
+  .half .tag { font-size: 11.5px; color: var(--muted); margin-bottom: 14px; }
+  .says { background: var(--card); border: 1px solid var(--line); }
+  .can { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--brand); }
+  .can h2 { color: var(--brand); }
+  .step { font-size: 13px; padding: 2px 0; }
+  .step .sub2 { color: var(--muted); }
+  .tool { margin: 12px 0; font-size: 13px; }
+  .tool b { display: block; }
+  .tool code, pre { background: color-mix(in srgb, var(--line) 45%, transparent); border-radius: 6px; }
+  .tool code { display: block; padding: 6px 9px; margin-top: 4px; overflow-x: auto; white-space: pre; font-size: 12px; }
+  pre { padding: 10px 12px; overflow-x: auto; font-size: 12.5px; margin: 6px 0; }
+  details { margin: 10px 0; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  td { padding: 3px 8px 3px 0; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+  td.hash { color: var(--muted); font-size: 11px; word-break: break-all; }
+  .install { background: var(--warn-bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 24px 0; font-size: 13.5px; }
+  .install code { background: color-mix(in srgb, var(--line) 45%, transparent); padding: 2px 8px; border-radius: 5px; }
+  .meta { font-size: 12.5px; color: var(--muted); }
+  .err { color: var(--brand); }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="logo" href="/" aria-label="riglane home"><svg class="logomark" viewBox="0 0 100 22" aria-label="RIGLANE" role="img">
+    <defs><mask id="pxm">
+      <rect x="0" y="10" width="100" height="12" fill="#fff"/>
+      <rect x="0" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="4" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="16" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="30" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="38" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="54" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="56" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="68" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="78" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="92" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="98" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="2" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="4" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="12" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="22" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="28" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="30" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="32" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="36" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="40" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="44" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="46" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="48" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="54" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="64" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="78" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="82" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="84" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="88" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="94" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="0" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="2" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="4" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="6" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="18" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="20" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="22" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="24" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="28" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="30" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="32" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="34" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="36" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="38" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="40" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="48" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="50" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="52" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="56" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="58" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="62" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="64" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="66" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="68" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="70" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="72" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="74" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="76" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="78" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="80" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="84" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="86" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="88" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="92" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="94" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="96" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="0" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="2" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="4" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="6" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="8" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="10" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="12" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="14" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="16" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="18" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="22" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="24" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="26" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="28" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="30" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="32" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="34" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="36" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="40" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="42" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="44" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="46" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="48" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="52" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="58" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="62" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="64" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="66" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="68" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="70" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="72" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="74" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="76" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="78" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="80" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="82" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="84" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="86" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="88" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="90" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="92" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="94" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="96" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="98" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+    </mask></defs>
+    <text x="0" y="17" mask="url(#pxm)">RIGLANE</text>
+  </svg></a>
+  <a class="nav" href="/docs/">Docs</a>
+  <a class="nav" href="/try/">Try</a>
+  <a class="nav" href="/workflows/" aria-current="page">Workflows</a>
+  <span class="spacer"></span>
+  <a class="icon" href="https://github.com/riglane/riglane" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  <a class="icon" href="https://www.npmjs.com/package/riglane" aria-label="npm" title="npm"><svg viewBox="0 0 24 24" style="width:27px;height:27px"><path d="M0 7.334v9.332h6.666v1.556H12v-1.556h12V7.334H0zm6.666 7.776H5.333v-4.665H3.999v4.665H1.335V8.89h5.331v6.22zm4.001 0v1.556H8.001V8.89h5.334v6.22h-2.668zm12-6.22v6.22h-1.334v-4.665h-1.333v4.665h-1.333v-4.665h-1.334v4.665h-2.666V8.89h8z"/><path d="M10.665 10.445h1.336v3.109h-1.336z"/></svg></a>
+</div></header>
+<main id="main"><p class="meta">Loading the catalog…</p></main>
+<script>
+const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content; };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const main = document.getElementById('main');
+
+async function j(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(url + ' → ' + r.status); return r.json(); }
+
+function renderIndex(idx) {
+  document.title = 'Workflows — the riglane catalog';
+  main.innerHTML = '';
+  main.append($(`
+    <h1>Workflows</h1>
+    <p class="sub">Shared workflows are <b>pointers</b>: the code stays in its author's repository,
+    and every entry carries a verified, byte-locked inventory of what it can execute — the risk is
+    visible before you open anything.</p>
+    <input id="wfFilter" type="search" placeholder="Filter workflows…" style="width:100%;max-width:420px;margin:0 0 18px;padding:10px 14px;font:14px var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;outline:none">`));
+  for (const e of idx.entries || []) {
+    main.append($(`
+      <a class="row" href="?id=${encodeURIComponent(e.id)}">
+        <span class="top">
+          <span class="name">${esc(e.id)}</span>
+          <span class="pill">${esc(e.level)}</span>
+          <span class="pill">${esc(e.author)}</span>
+          <span class="counts"><b>${e.script_tools}</b> script tools · <b>${e.deciders}</b> deciders</span>
+        </span>
+        <p>${esc(e.summary)}</p>
+      </a>`));
+  }
+  main.append($(`<p class="meta" style="margin-top:40px;padding-top:16px;border-top:1px solid var(--line)">Machine index: <a href="/catalog/v1/index.json">/catalog/v1/index.json</a> ·
+    submissions via <a href="https://github.com/riglane/riglane-catalog">the catalog repository</a>.</p>`));
+  const fi = document.getElementById('wfFilter');
+  fi.addEventListener('input', () => {
+    const q = fi.value.toLowerCase();
+    main.querySelectorAll('a.row').forEach(r => { r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+  });
+}
+
+function renderEntry(doc) {
+  const e = doc.entry;
+  let lock = null;
+  try { lock = jsyaml.load(doc.lock); } catch {}
+  document.title = e.id + ' — riglane workflows';
+  main.innerHTML = '';
+  main.append($(`<p class="crumb"><a href="/workflows/">← all workflows</a></p>
+    <h1>${esc(e.name || e.id)}</h1>
+    <p class="sub">${esc(e.summary)}</p>
+    <p class="meta">by ${esc(e.author)} · ${esc(e.license)} · workflow v${esc(lock?.workflow_version ?? e.version)} ·
+      requires riglane ${esc(e.requires?.riglane || '')} ·
+      source: <a href="${esc((e.source?.repo||'').replace(/\.git$/,''))}">${esc((e.source?.repo||'').replace(/^https:\/\/github\.com\//,'').replace(/\.git$/,''))}</a>
+      @ <span title="${esc(e.source?.sha||'')}">${esc((e.source?.sha||'').slice(0,10))}</span></p>`));
+
+  const says = `<div class="half says"><h2>What the author says it does</h2>
+    <div class="tag">hand-written prose — trust it as much as you trust the author</div>
+    <p style="font-size:13.5px;white-space:pre-wrap;margin:0">${esc(e.description || e.summary)}</p></div>`;
+
+  let can = '<div class="half can"><h2>What it can execute</h2><div class="tag">generated from the byte-locked inventory — CI rejects an entry whose lock differs from the pinned code</div>';
+  if (lock) {
+    can += `<div class="step"><b>${lock.steps?.count ?? '?'} steps</b>`;
+    const sub = (lock.steps?.items || []).filter(s => s.subagent).length;
+    can += ` <span class="sub2">— ${sub} run as isolated subagents${(lock.steps?.items||[]).some(s=>(s.deny||[]).includes('shell')) ? ', shell denied on every one of them' : ''}</span></div>`;
+    can += `<div class="step" style="margin-top:10px"><b>${(lock.script_tools||[]).length} script tools</b> <span class="sub2">— each runs exactly this command, nothing else:</span></div>`;
+    for (const t of lock.script_tools || []) {
+      can += `<div class="tool"><b>${esc(t.name)}</b><code>${esc(t.command)}</code></div>`;
+    }
+    if ((lock.deciders||[]).length) {
+      can += `<div class="step" style="margin-top:10px"><b>${lock.deciders.length} decider scripts</b> <span class="sub2">— route/loop decisions made by code, not by an agent:</span></div>`;
+      for (const d of lock.deciders) can += `<div class="tool"><b>${esc(d.name || d.step || '')}</b><code>${esc(d.command || d.script || '')}</code></div>`;
+    }
+  } else {
+    can += '<p class="err">The lock could not be parsed in this browser — read it raw below.</p>';
+  }
+  can += '</div>';
+
+  main.append($('<div class="halves">' + says + can + '</div>'));
+
+  if (lock && (lock.files||[]).length) {
+    let rows = '';
+    for (const f of lock.files) rows += `<tr><td>${esc(f.path)}</td><td>${f.bytes} B</td><td class="hash">${esc(f.sha256)}</td></tr>`;
+    main.append($(`<details><summary>${lock.files.length} bundled files, each pinned by content hash</summary>
+      <table>${rows}</table></details>`));
+  }
+  main.append($(`<details><summary>the raw lock (entry.lock.yaml, byte-verified on install)</summary><pre>${esc(doc.lock)}</pre></details>`));
+
+  main.append($(`<div class="install">⚠ Install means <b>trusting this author's code to run on your machine</b>.
+    riglane shows this same inventory before confirming, verifies every byte against the hashes above,
+    and the workflow lands <b>switched off</b> until you run <code>riglane trust ${esc(e.id)}</code>.<br><br>
+    <code>riglane add ${esc(e.id)}</code></div>`));
+}
+
+(async () => {
+  try {
+    const id = new URLSearchParams(location.search).get('id');
+    if (id && /^[a-z0-9-]+$/.test(id)) renderEntry(await j('/catalog/v1/' + id + '.json'));
+    else renderIndex(await j('/catalog/v1/index.json'));
+  } catch (err) {
+    main.innerHTML = '<p class="err">Could not load the catalog: ' + esc(err.message) + '</p>';
+  }
+})();
+</script>
+</body>
+</html>

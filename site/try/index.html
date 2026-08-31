@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try riglane — Workflow Studio demo</title>
+<meta name="description" content="Explore riglane's Workflow Studio on a real project — the market-thesis-review workflow with a frozen live run. Read-only, nothing to install.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  :root {
+    --bg: #f4f2ec; --ink: #26221a; --muted: #6b6455; --brand: #c8502e; --line: #d8d2c4; --card: #fbfaf6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #191712; --ink: #e8e2d4; --muted: #948c7a; --brand: #e06a43; --line: #322e26; --card: #201d17; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15.5px/1.7 var(--sans); }
+  a { color: var(--brand); }
+  nav { display: flex; gap: 22px; align-items: baseline; max-width: 860px; margin: 0 auto;
+    padding: 22px 24px 0; }
+  nav .logo { font-weight: 700; letter-spacing: 2px; color: var(--brand); text-decoration: none; font-size: 17px; }
+  nav a:not(.logo) { color: var(--muted); text-decoration: none; font-size: 13.5px; }
+  nav a:not(.logo):hover, nav a[aria-current] { color: var(--ink); }
+  main { max-width: 860px; margin: 0 auto; padding: 44px 24px 90px; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 30px; max-width: 640px; }
+  .cta { display: inline-block; background: var(--brand); color: var(--bg); text-decoration: none;
+    padding: 12px 22px; border-radius: 8px; font-weight: 700; margin: 6px 0 34px; }
+  .cta:hover { filter: brightness(1.06); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 8px 0 34px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .card b { display: block; margin-bottom: 6px; color: var(--brand); }
+  .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .note { border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: 13.5px; }
+  code { background: color-mix(in srgb, var(--line) 45%, transparent); padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="logo" href="/" aria-label="riglane home"><svg class="logomark" viewBox="0 0 100 22" aria-label="RIGLANE" role="img">
+    <defs><mask id="pxm">
+      <rect x="0" y="10" width="100" height="12" fill="#fff"/>
+      <rect x="0" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="4" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="16" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="30" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="38" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="54" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="56" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="68" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="78" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="92" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="98" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="2" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="4" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="12" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="22" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="28" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="30" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="32" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="36" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="40" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="44" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="46" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="48" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="54" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="64" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="78" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="82" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="84" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="88" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="94" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="0" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="2" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="4" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="6" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="18" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="20" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="22" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="24" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="28" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="30" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="32" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="34" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="36" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="38" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="40" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="48" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="50" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="52" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="56" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="58" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="62" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="64" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="66" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="68" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="70" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="72" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="74" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="76" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="78" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="80" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="84" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="86" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="88" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="92" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="94" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="96" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="0" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="2" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="4" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="6" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="8" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="10" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="12" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="14" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="16" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="18" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="22" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="24" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="26" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="28" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="30" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="32" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="34" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="36" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="40" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="42" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="44" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="46" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="48" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="52" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="58" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="62" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="64" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="66" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="68" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="70" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="72" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="74" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="76" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="78" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="80" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="82" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="84" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="86" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="88" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="90" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="92" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="94" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="96" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="98" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+    </mask></defs>
+    <text x="0" y="17" mask="url(#pxm)">RIGLANE</text>
+  </svg></a>
+  <a class="nav" href="/docs/">Docs</a>
+  <a class="nav" href="/try/" aria-current="page">Try</a>
+  <a class="nav" href="/workflows/">Workflows</a>
+  <span class="spacer"></span>
+  <a class="icon" href="https://github.com/riglane/riglane" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  <a class="icon" href="https://www.npmjs.com/package/riglane" aria-label="npm" title="npm"><svg viewBox="0 0 24 24" style="width:27px;height:27px"><path d="M0 7.334v9.332h6.666v1.556H12v-1.556h12V7.334H0zm6.666 7.776H5.333v-4.665H3.999v4.665H1.335V8.89h5.331v6.22zm4.001 0v1.556H8.001V8.89h5.334v6.22h-2.668zm12-6.22v6.22h-1.334v-4.665h-1.333v4.665h-1.333v-4.665h-1.334v4.665h-2.666V8.89h8z"/><path d="M10.665 10.445h1.336v3.109h-1.336z"/></svg></a>
+</div></header>
+<main>
+  <h1>Take the Studio for a spin</h1>
+  <p class="lead">This is riglane's <b>Workflow Studio</b> — the same tool that ships in every
+  riglane project — loaded with a real project:
+  <a href="https://github.com/todor-rusev/riglane-trader">market-thesis-review</a>, a
+  twelve-role research panel. Frozen mid-run, read-only, nothing to install.</p>
+
+  <a class="cta" href="tools/workflow-studio.html?project=riglane-trader">Open the Studio →</a>
+
+  <div class="grid">
+    <div class="card"><b>The workflow graph</b>
+      <p>Open <code>market-thesis-review</code> in the editor: five parallel lanes, per-analyst
+      conditional routes, an engine-owned join barrier, schema gates on every handoff.</p></div>
+    <div class="card"><b>A live trace</b>
+      <p>The Traces tab holds a real run frozen at its most interesting moment — the portfolio
+      decision, waiting for a human. Every step, tool call and gate verdict is on record.</p></div>
+    <div class="card"><b>The Inbox</b>
+      <p>The waiting run carries its actual sign-off question. In a live project you'd answer it
+      here — durably, hours or days later — and the run would resume. Here it simply waits, forever.</p></div>
+  </div>
+
+  <p class="note">This demo is a static snapshot: saving, validating and answering are switched
+  off, and the frozen run never advances. The real thing is two commands away —
+  <code>npm install -g riglane</code>, then <code>riglane init .</code> in any project.</p>
+</main>
+</body>
+</html>

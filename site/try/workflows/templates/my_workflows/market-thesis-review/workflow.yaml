@@ -1,0 +1,1316 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# market-thesis-review v5 — TradingAgents, reconstructed on riglane.
+#
+# Behavioral parity port of TauricResearch/TradingAgents (Apache-2.0, LangGraph)
+# at commit a33fd4c: the TOOLS, the AGENT ROLES with their tasks (prompts carried
+# over nearly verbatim), the PROCESS LOGIC (analyst subset -> bull/bear debate
+# under a round budget -> research manager -> trader -> three-way risk debate ->
+# portfolio manager -> decision memory) and the ANALYSIS are theirs. The
+# EXECUTION MECHANICS are riglane's:
+#
+#   their LangGraph mechanism            -> our mechanism
+#   ─────────────────────────────────────────────────────────────────────
+#   analyst node + ToolNode loop         -> subagent step with declared tools
+#   selected_analysts subset (CLI Q4)    -> one conditional route per analyst
+#                                           (engine-owned skip; no step skipping)
+#   per-analyst tool binding             -> per-step `tools:` (exact grants)
+#   bull<->bear alternation w/ counter   -> loop_back with a script decider
+#   aggressive->conservative->neutral    -> loop_back with a script decider
+#   quick / deep thinking LLMs           -> model: lightest / strongest
+#   Pydantic structured output           -> struct: schemas (gate-enforced)
+#   render_* / store_decision /          -> script tools (v5): whatever is
+#     save_reports / get_past_context      derivable from an existing artifact
+#     (all CODE at their end)              is rendered by code, never re-typed
+#   state fields                         -> data/ files + param_bindings
+#   LLM provider + API key               -> the harness IS the model (no key)
+#   trading_memory.md (~/.tradingagents) -> .user/market-thesis/ journal
+#   Rich terminal panel                  -> the local app + trace viewer
+#
+# Deliberate adaptations (recorded, not silent):
+#   - Their collaborative preamble ("another assistant will help where you left
+#     off", the FINAL TRANSACTION PROPOSAL stop-signal) exists because all their
+#     agents share one message channel; our steps are isolated, so it is dropped.
+#     The "Today's date is X; treat it as 'now'" sentence IS behavioral and stays.
+#   - get_insider_transactions is registered but never bound to an analyst at
+#     their HEAD (dead tool) — not built.
+#   - The sentiment analyst's three sources are pre-fetched into the prompt at
+#     their end (anti-fabrication, their #557); here the step calls ONE tool
+#     (sentiment_sources) that returns all three blocks at once — same data, same
+#     zero-improvisation property, one tool round.
+#   - Their language rule ("internal debate stays English for reasoning quality")
+#     is carried by {language_note}: empty for English, otherwise appended to
+#     every report-writing goal.
+#
+# Data vendors (their data_vendors semantics — an explicit chain, never a silent
+# reroute): defaults are keyless — Yahoo endpoints for prices/indicators/
+# fundamentals/news, Polymarket for prediction markets, StockTwits + Reddit for
+# sentiment sources. FRED macro data needs FRED_API_KEY; without it the tool
+# answers DATA_UNAVAILABLE with the remedy, at exit 0, and the run completes.
+#
+# NOT INVESTMENT ADVICE. This produces a written argument and a recorded
+# decision, for research and workflow-demonstration purposes only.
+# ─────────────────────────────────────────────────────────────────────────────
+name: market-thesis-review
+version: 7
+description: >
+  A multi-agent trading research panel on one ticker, behavior-matched to
+  TradingAgents: selected analysts (market / social / news / fundamentals) each
+  with their own data tools running CONCURRENTLY in parallel lanes, a
+  bull-versus-bear debate under a round budget, a research manager verdict,
+  a trader proposal, a three-way risk debate, and a portfolio manager
+  decision a human signs off — with a decision journal that scores past
+  calls against realized returns. Not investment advice.
+
+params:
+  - name: ticker
+    description: >
+      Ticker symbol to analyze, exchange suffix preserved (e.g. MSFT, 0700.HK,
+      BTC-USD).
+    required: true
+  - name: trade_date
+    description: >
+      Analysis date, YYYY-MM-DD. Empty = today. A historical date runs the
+      analysis as of that date.
+    required: false
+  - name: analysts
+    description: >
+      Comma-separated subset of the analyst team to run:
+      market, social, news, fundamentals. Default: all four.
+    required: false
+    default: "market,social,news,fundamentals"
+  - name: debate_rounds
+    description: >
+      Bull/bear debate rounds (their max_debate_rounds; research depth
+      Shallow=1 / Medium=3 / Deep=5). The loop's max_iterations is a separate
+      hard ceiling.
+    required: false
+    default: 1
+  - name: risk_rounds
+    description: >
+      Risk-team discussion rounds (their max_risk_discuss_rounds); one round =
+      aggressive + conservative + neutral each speaking once.
+    required: false
+    default: 1
+  - name: output_language
+    description: >
+      Language of the written reports. The internal debate stays in English for
+      reasoning quality — only report prose is localized.
+    required: false
+    default: "English"
+  - name: asset_type
+    description: "stock (default) or crypto. Crypto skips company-fundamentals framing."
+    required: false
+    default: "stock"
+  - name: data_vendor
+    description: >
+      Which vendor serves fundamentals, statements and news: yahoo (keyless,
+      default) or alpha_vantage (needs ALPHA_VANTAGE_API_KEY; 25 requests/day
+      free, cached per day; its news carries vendor sentiment scores). One
+      explicit choice, never silent rerouting — prices, indicators and the
+      verified snapshot stay keyless in both positions.
+    required: false
+    default: "yahoo"
+  # Engine-bound params — filled by the configure step via param_bindings.
+  # Do not pass them; passed values are overwritten.
+  - name: instrument_context
+    description: "BOUND by configure: the resolved instrument-identity sentence injected into every role."
+    required: false
+  - name: language_note
+    description: "BOUND by configure: empty for English, otherwise the write-in-language instruction."
+    required: false
+
+gate:
+  structural: true
+  semantic: false
+  human: false
+  max_gate_retries: 3
+  max_step_retries: 2
+
+context:
+  carry_forward: none
+
+tools:
+  # ── Run plumbing ────────────────────────────────────────────────────────────
+  # v5 render principle (restored parity — all of these are CODE at their end
+  # too: render_*, store_decision, save_reports, get_past_context): whatever is
+  # DERIVABLE from an artifact that already exists is rendered by a script; the
+  # LLM writes only what does not exist yet. Hand-copying your own JSON into a
+  # md shape adds nothing but divergence risk — and the gate validates only the
+  # JSON half, so a divergence would pass (a silent-divergence class).
+  - name: write_run_config
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/write-run-config.mjs"
+    description: >
+      The whole configure step as one deterministic call: resolves the
+      instrument identity (shared with resolve_instrument), the analysis date
+      (today when empty), the analyst subset, the language note, and writes
+      the schema-validated data/run-config.json. Keyless, one identity lookup.
+    input_schema:
+      type: object
+      required: [ticker, analysts]
+      properties:
+        ticker: { type: string, description: "Ticker symbol, exchange suffix preserved." }
+        trade_date: { type: string, description: "Analysis date yyyy-mm-dd; empty = today." }
+        analysts: { type: string, description: "Comma-separated subset of market,social,news,fundamentals." }
+        debate_rounds: { type: integer, description: "Bull/bear rounds. Default 1." }
+        risk_rounds: { type: integer, description: "Risk-team rounds. Default 1." }
+        output_language: { type: string, description: "Report language. Default English." }
+        asset_type: { type: string, description: "stock | crypto. Default stock." }
+        data_vendor: { type: string, description: "yahoo | alpha_vantage. Default yahoo." }
+
+  - name: render_report
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/render-report.mjs"
+    description: >
+      Renders a role's Markdown report from its JSON artifact — the exact
+      shapes their render_* functions produce. Write the JSON output first,
+      then call this; the md cannot diverge from the json by construction.
+      kind trader reads data/trader-proposal.json; research_manager reads
+      data/research-plan.json; portfolio_manager reads data/final-decision.json.
+    input_schema:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, description: "trader | research_manager | portfolio_manager" }
+
+  - name: record_decision
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/record-decision.mjs"
+    description: >
+      Memory phase A as code (their store_decision): appends the approved
+      decision to .user/market-thesis/decisions.jsonl as a pending entry plus
+      the human mirror in decisions.md. Idempotent — an existing pending entry
+      for the same (date, ticker) is reported, never duplicated. No arguments;
+      reads the run's own artifacts.
+    input_schema:
+      type: object
+      properties: {}
+
+  - name: assemble_report
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/assemble-report.mjs"
+    description: >
+      Their save_reports as code: copies every existing section into
+      data/report/ (1_analysts .. 5_portfolio) and writes complete_report.md
+      with the exact heading structure. Skips sections whose source does not
+      exist (a deselected analyst leaves no report). No arguments.
+    input_schema:
+      type: object
+      properties: {}
+
+  - name: build_past_context
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/build-past-context.mjs"
+    description: >
+      Their get_past_context as code: writes data/past-context.md from the
+      decision journal — up to 5 resolved same-ticker entries plus 3
+      cross-ticker lessons, or the exact sentence "No past decisions recorded
+      yet." The judgement half of memory (reflections) stays with the agent.
+    input_schema:
+      type: object
+      required: [ticker]
+      properties:
+        ticker: { type: string, description: "Ticker whose context to build." }
+
+  - name: resolve_instrument
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/resolve-instrument.mjs"
+    description: >
+      Deterministic identity for a ticker: company name, sector, industry,
+      exchange, quote type — plus a ready-made instrument_context sentence that
+      anchors every agent to the REAL company instead of pattern-matching the
+      price chart to a wrong one. Fail-open: when the source cannot resolve the
+      symbol it returns a ticker-only context, never an error. Keyless, reads only.
+    input_schema:
+      type: object
+      required: [ticker]
+      properties:
+        ticker: { type: string, description: "Ticker symbol, exchange suffix preserved." }
+        asset_type: { type: string, description: "stock | crypto. Default stock." }
+
+  - name: resolve_outcomes
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/resolve-outcomes.mjs"
+    description: >
+      Memory phase B, the mechanical part: reads the decision journal
+      (.user/market-thesis/decisions.jsonl), finds this ticker's pending
+      entries, computes each one's realized 5-day raw return AND alpha against
+      the ticker's regional benchmark (suffix map: .T -> ^N225, .HK -> ^HSI, ...,
+      default SPY), writes the figures back into the journal, and returns the
+      entries that now need a written reflection. An entry whose price data is
+      not available yet (too recent) stays pending — that is normal, not an
+      error. Keyless, writes only the journal.
+    input_schema:
+      type: object
+      required: [ticker]
+      properties:
+        ticker: { type: string, description: "Ticker whose pending entries to resolve." }
+
+  # ── Market analyst tools (their "market" ToolNode) ─────────────────────────
+  - name: get_stock_data
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-stock-data.mjs"
+    description: >
+      OHLCV price rows for a ticker, as a formatted table. Say the window the
+      easy way — curr_date plus look_back_days — the way get_indicators does;
+      an explicit start_date/end_date pair is accepted when you truly mean
+      specific endpoints. Retrieve the price series FIRST — get_indicators
+      computes from it. Keyless (Yahoo), reads only, cached per (ticker, day).
+    input_schema:
+      type: object
+      required: [symbol]
+      properties:
+        symbol: { type: string, description: "Ticker symbol, e.g. AAPL. Exchange suffix preserved." }
+        curr_date: { type: string, description: "The trading date you are analyzing, yyyy-mm-dd. The window ends here." }
+        look_back_days: { type: integer, description: "How far back from curr_date. Default 200." }
+        start_date: { type: string, description: "Explicit window start, yyyy-mm-dd. Only when you mean a specific date rather than a look-back." }
+        end_date: { type: string, description: "Explicit window end, yyyy-mm-dd." }
+
+  - name: get_indicators
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-indicators.mjs"
+    description: >
+      ONE technical indicator for a ticker, computed over a look-back window and
+      reported per day. Exact indicator names: close_50_sma, close_200_sma,
+      close_10_ema, macd, macds, macdh, rsi, boll, boll_ub, boll_lb, atr, vwma.
+      Call once per indicator. The values are computed — read them, never
+      recompute. Keyless (computed from Yahoo prices), reads only.
+    input_schema:
+      type: object
+      required: [symbol, indicator, curr_date]
+      properties:
+        symbol: { type: string, description: "Ticker symbol." }
+        indicator: { type: string, description: "One indicator name from the documented list." }
+        curr_date: { type: string, description: "The trading date you are analyzing, yyyy-mm-dd." }
+        look_back_days: { type: integer, description: "Window length in days. Default 30." }
+
+  - name: get_verified_snapshot
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-verified-snapshot.mjs"
+    description: >
+      Deterministic verification snapshot for exact market-data claims: the
+      latest OHLCV row on or before the date, common technical indicators, and
+      recent closes. Call this BEFORE making exact claims about price levels,
+      Bollinger bands, RSI, MACD, moving averages, support/resistance or
+      historical comparisons, and treat it as the source of truth — if another
+      tool's output conflicts, flag the discrepancy rather than inventing a
+      reconciled number. Keyless, reads only.
+    input_schema:
+      type: object
+      required: [symbol, curr_date]
+      properties:
+        symbol: { type: string, description: "Ticker symbol." }
+        curr_date: { type: string, description: "The trading date, yyyy-mm-dd." }
+        look_back_days: { type: integer, description: "Recent rows to include. Default 30." }
+
+  # ── Fundamentals analyst tools (their "fundamentals" ToolNode) ─────────────
+  - name: get_fundamentals
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-fundamentals.mjs"
+    description: >
+      Comprehensive fundamental picture for a company: profile, valuation
+      multiples, margins, returns, growth, dividend — computed figures grouped
+      by the question they answer. Absent figures are named as not covered:
+      read absence as unknown, never as zero or as healthy.
+      Honors the run's data_vendor choice (yahoo keyless default /
+      alpha_vantage with key). Reads only, cached per (ticker, day).
+    input_schema:
+      type: object
+      required: [ticker, curr_date]
+      properties:
+        ticker: { type: string, description: "Ticker symbol." }
+        curr_date: { type: string, description: "The trading date, yyyy-mm-dd." }
+
+  - name: get_balance_sheet
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-balance-sheet.mjs"
+    description: >
+      Balance-sheet statement rows for a company, annual or quarterly.
+      Honors the run's data_vendor choice. Reads only, cached per (ticker, day).
+    input_schema:
+      type: object
+      required: [ticker]
+      properties:
+        ticker: { type: string, description: "Ticker symbol." }
+        freq: { type: string, description: "annual | quarterly. Default quarterly." }
+
+  - name: get_cashflow
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-cashflow.mjs"
+    description: >
+      Cash-flow statement rows for a company, annual or quarterly.
+      Honors the run's data_vendor choice. Reads only, cached per (ticker, day).
+    input_schema:
+      type: object
+      required: [ticker]
+      properties:
+        ticker: { type: string, description: "Ticker symbol." }
+        freq: { type: string, description: "annual | quarterly. Default quarterly." }
+
+  - name: get_income_statement
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-income-statement.mjs"
+    description: >
+      Income-statement rows for a company, annual or quarterly.
+      Honors the run's data_vendor choice. Reads only, cached per (ticker, day).
+    input_schema:
+      type: object
+      required: [ticker]
+      properties:
+        ticker: { type: string, description: "Ticker symbol." }
+        freq: { type: string, description: "annual | quarterly. Default quarterly." }
+
+  # ── News analyst tools (their "news" ToolNode, bound set) ───────────────────
+  - name: get_news
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-news.mjs"
+    description: >
+      News items for one ticker over a date range: dated headlines with source,
+      ranked by relevance. The dates are the point — match them against price
+      moves. Honors the run's data_vendor choice (the alpha_vantage side adds
+      the vendor's own per-item sentiment). Reads only, cached per (ticker, day).
+    input_schema:
+      type: object
+      required: [ticker, start_date, end_date]
+      properties:
+        ticker: { type: string, description: "Ticker symbol." }
+        start_date: { type: string, description: "Start date, yyyy-mm-dd." }
+        end_date: { type: string, description: "End date, yyyy-mm-dd." }
+
+  - name: get_global_news
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-global-news.mjs"
+    description: >
+      Broader macroeconomic headlines over a look-back window, gathered across
+      the standing macro queries (central banks, earnings/GDP, geopolitics,
+      commodities). Honors the run's data_vendor choice. Reads only, cached per day.
+    input_schema:
+      type: object
+      required: [curr_date]
+      properties:
+        curr_date: { type: string, description: "Current date, yyyy-mm-dd." }
+        look_back_days: { type: integer, description: "Days to look back. Default 7." }
+        limit: { type: integer, description: "Max articles. Default 10." }
+
+  - name: get_macro_indicators
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-macro-indicators.mjs"
+    description: >
+      A macroeconomic time series from FRED: policy rates, Treasury yields,
+      inflation, labor, growth. Accepts friendly aliases ('cpi', 'core_pce',
+      'unemployment', 'fed_funds_rate', '10y_treasury', 'yield_curve',
+      'real_gdp', 'vix') or a raw FRED series id. Returns the series title,
+      units, latest value, change over the window, and a recent observation
+      table. Requires FRED_API_KEY — without it, answers DATA_UNAVAILABLE with
+      the remedy; record that as a gap. Reads only.
+    input_schema:
+      type: object
+      required: [indicator, curr_date]
+      properties:
+        indicator: { type: string, description: "Friendly alias or raw FRED series id." }
+        curr_date: { type: string, description: "Current date, yyyy-mm-dd; end of the window." }
+        look_back_days: { type: integer, description: "Window length in days. Default: 1 year." }
+
+  - name: get_prediction_markets
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/get-prediction-markets.mjs"
+    description: >
+      Live market-implied probabilities for forward-looking events from
+      Polymarket: Fed decisions, recession, elections, geopolitics. Returns the
+      most-traded open markets matching the topic, each with implied
+      probability, traded volume, resolution date and recent move.
+      Keyless, reads only.
+    input_schema:
+      type: object
+      required: [topic]
+      properties:
+        topic: { type: string, description: "Event topic/keyword, e.g. 'Fed rate cut', 'recession 2026'." }
+        limit: { type: integer, description: "Max markets to return. Default 6." }
+
+  # ── Sentiment analyst source (their pre-fetch, as one tool) ────────────────
+  - name: sentiment_sources
+    type: script
+    command: "node .riglane/workflows/templates/community/market-thesis-review/tools/sentiment-sources.mjs"
+    description: >
+      The sentiment analyst's complete sensory surface, in one call: (1) news
+      headlines for the ticker, past 7 days (institutional framing); (2)
+      StockTwits messages indexed by cashtag, each with its user-labeled
+      Bullish/Bearish tag (fast retail signal); (3) Reddit posts from
+      r/wallstreetbets, r/stocks, r/investing with upvote and comment counts
+      (community attention). Each source degrades gracefully: when one is
+      unavailable its block says so explicitly — report that as reduced
+      confidence, never fill the gap from memory. Keyless, reads only,
+      cached per (ticker, day).
+    input_schema:
+      type: object
+      required: [ticker, curr_date]
+      properties:
+        ticker: { type: string, description: "Ticker symbol." }
+        curr_date: { type: string, description: "The trading date, yyyy-mm-dd." }
+
+steps:
+  # ═══ 1. Configure — one deterministic tool call writes the run config ═══════
+  # v5: everything here is derivable from the params, so the step is inline
+  # and the tool does all of it (identity, date, subset, language note, the
+  # schema-validated write). No subagent spawn for mechanical work.
+  - name: configure
+    subagent: false
+    spec_check: false
+    tools: [write_run_config]
+    goal: >
+      Call write_run_config ONCE with exactly these arguments and relay its
+      answer: ticker = "{ticker}", trade_date = "{trade_date}", analysts =
+      "{analysts}", debate_rounds = {debate_rounds}, risk_rounds =
+      {risk_rounds}, output_language = "{output_language}", asset_type =
+      "{asset_type}", data_vendor = "{data_vendor}". The tool resolves the
+      instrument identity, the date and the language note itself and writes
+      data/run-config.json — do not compute or write any of it by hand. If
+      the tool fails, surface its message and stop.
+    outputs:
+      - path: data/run-config.json
+        struct: run-config
+    param_bindings:
+      trade_date: "data/run-config.json::trade_date"
+      instrument_context: "data/run-config.json::instrument_context"
+      language_note: "data/run-config.json::language_note"
+    # ═══ 2-6 AS LANES. Memory phase B and the four analysts depend only on
+    #     the run config written above, and none reads another's output —
+    #     LangGraph serializes them only mechanically (msg-channel cleanup
+    #     between them; each report lands in its own state field). Lanes are
+    #     therefore the FAITHFUL translation of their logical independence,
+    #     and the wall-clock of this whole block becomes its slowest member.
+    #     Each analyst lane wraps the same conditional route as before: a
+    #     deselected analyst still costs one router step and no subagent.
+    #     The join is the barrier — bull-argues begins only when every lane
+    #     is done, with all reports and the past-context in place.
+    lanes:
+      join:
+        require: all
+      define:
+        - id: lane-memory
+          steps:
+            # ═══ 2. Memory — score past calls, extract lessons (their Phase B) ═════════
+            # v5: inline. The mechanical halves are tools (resolve_outcomes
+            # computes returns AND writes the receipt itself; build_past_context
+            # lays out the journal). The LLM writes ONLY the reflections — the
+            # judgement half — and in the common case (nothing matured) the
+            # step is two tool calls and done, no subagent spawn.
+            - name: review-past-decisions
+              subagent: false
+              spec_check: false
+              tools: [resolve_outcomes, build_past_context]
+              goal: >
+                Resolve the outcomes of past decisions and prepare the lessons context.
+
+                1. Call resolve_outcomes with ticker = {ticker} — FIRST and
+                   UNCONDITIONALLY, even if you believe no journal exists yet:
+                   its answer is your ONLY evidence about the journal's state.
+                   It computes each pending entry's realized return and alpha
+                   mechanically, writes the declared data/outcomes-receipt.json
+                   itself, and returns the entries that now need a reflection.
+                   Do not compute returns yourself.
+
+                2. For EACH returned entry (need_reflection — often empty),
+                   write its reflection into the journal
+                   (.user/market-thesis/decisions.jsonl — update that entry's
+                   "reflection" field; the tool names the exact line). A
+                   reflection is exactly 2-4 sentences of plain prose (no
+                   bullets, no headers), covering in order: (1) was the
+                   directional call correct? — cite the alpha figure; (2) which
+                   part of the investment thesis held or failed; (3) one
+                   concrete lesson for the next similar analysis. Be specific
+                   and terse: the text is stored verbatim and re-read by future
+                   analysts. Mirror each reflection into
+                   .user/market-thesis/decisions.md under its entry.
+
+                3. Call build_past_context with ticker = {ticker} — AFTER the
+                   reflections, so they are included. It writes
+                   data/past-context.md from the journal itself.
+
+                Entries whose price data is not yet available stay pending —
+                that is normal; do not force them.
+              outputs:
+                - path: data/outcomes-receipt.json
+                  struct: outcomes-receipt
+                - path: data/past-context.md
+                - path: .user/market-thesis/decisions.jsonl
+                  optional: true
+                  write_proof: "off"
+                - path: .user/market-thesis/decisions.md
+                  optional: true
+                  write_proof: "off"
+
+            # ═══ 3-6. The analyst team — their selected_analysts subset, one conditional
+            #          route per analyst so a deselected analyst is skipped BY THE ENGINE
+            #          (riglane forbids orchestrator-skipped steps), and each analyst step
+            #          carries EXACTLY its own tools (their per-analyst ToolNode binding).
+            #          Order is theirs: market -> social -> news -> fundamentals. ═════════
+
+        - id: lane-market
+          steps:
+            - name: pick-market
+              subagent: false
+              spec_check: false
+              acknowledge_warnings: [no-outputs]
+              goal: >
+                Routing checkpoint only: the engine decides from data/run-config.json
+                whether the market analyst takes part in this run. Obey the returned action.
+              routes:
+                when:
+                  script: "node .riglane/workflows/templates/community/market-thesis-review/scripts/route-analyst.mjs market"
+                define:
+                  - id: market
+                    steps:
+                      - name: analyst-market
+                        subagent: true
+                        deny: [shell]
+                        spec_check: false
+                        model: lightest
+                        tools: [get_stock_data, get_indicators, get_verified_snapshot]
+                        gate:
+                          structural: true
+                          semantic: true
+                        goal: >
+                          Today's date is {trade_date}; treat it as 'now' for all analysis
+                          and tool-call date ranges. {instrument_context}
+
+                          You are a trading assistant tasked with analyzing financial
+                          markets. Your role is to select the most relevant indicators for
+                          a given market condition or trading strategy from the following
+                          list. The goal is to choose up to 8 indicators that provide
+                          complementary insights without redundancy. Categories and each
+                          category's indicators are:
+
+                          Moving Averages: close_50_sma (medium-term trend, dynamic
+                          support/resistance; lags price — combine with faster signals) ·
+                          close_200_sma (long-term trend benchmark, golden/death cross;
+                          slow, strategic confirmation not frequent entries) · close_10_ema
+                          (responsive short-term momentum shifts and entry points; noisy in
+                          choppy markets — filter with longer averages).
+
+                          MACD Related: macd (EMA-difference momentum; crossovers and
+                          divergence as trend-change signals; confirm in low-volatility or
+                          sideways markets) · macds (signal-line EMA smoothing; crossovers
+                          with the MACD line as triggers, as part of a broader strategy) ·
+                          macdh (histogram of the gap; momentum strength and early
+                          divergence; volatile — complement with filters in fast markets).
+
+                          Momentum: rsi (overbought/oversold at the 70/30 thresholds,
+                          divergence for reversals; in strong trends RSI stays extreme —
+                          cross-check the trend).
+
+                          Volatility: boll (20-SMA Bollinger middle, dynamic benchmark) ·
+                          boll_ub (upper band, ~2σ: overbought/breakout zones; prices may
+                          ride the band in strong trends) · boll_lb (lower band:
+                          oversold warning — confirm before calling a reversal) · atr
+                          (average true range: set stops and size positions off current
+                          volatility; reactive, part of risk management).
+
+                          Volume-Based: vwma (volume-weighted moving average: confirm
+                          trends by integrating price with volume; volume spikes skew it —
+                          combine with other volume analyses).
+
+                          Select indicators that provide diverse and complementary
+                          information — avoid redundancy. Briefly explain why they suit
+                          this market context. Use the EXACT indicator names above in tool
+                          calls — they are defined parameters and a wrong name fails.
+                          Call get_stock_data FIRST to retrieve the price series that
+                          indicators are computed from, then get_indicators once per
+                          indicator. Both take curr_date = {trade_date} and an optional
+                          look_back_days — never compute a start date yourself, and never
+                          reach for a shell to do it: you have no shell on this step, and
+                          the tools already take the window the way you mean it.
+
+                          Before writing the final report, call get_verified_snapshot
+                          for this ticker and {trade_date}, and treat it as the source of
+                          truth for any exact OHLCV, price-level, or indicator-value claim.
+                          If another tool's output conflicts with the verified snapshot,
+                          flag the discrepancy rather than inventing a reconciled number.
+                          Do not claim historical validation, support/resistance bounces,
+                          or exact percentage moves unless directly supported by tool
+                          output with concrete dates and prices.
+
+                          Write a very detailed and nuanced report of the trends you
+                          observe to data/reports/market.md. Provide specific, actionable
+                          insights with supporting evidence to help traders make informed
+                          decisions. Append a Markdown table at the end organizing the key
+                          points, organized and easy to read.{language_note}
+
+                          DATA AVAILABILITY CONTRACT (checked by the gate): if ANY of
+                          your tools answered DATA_UNAVAILABLE or NO_DATA_AVAILABLE, the
+                          FIRST section of your report MUST be titled 'Data Availability'
+                          and name exactly which questions went unanswered. Every figure
+                          in your report must trace to a tool answer you received in THIS
+                          run - a specific number with no tool source is a violation of
+                          this step, not a contribution. An honest 'my angle has no data
+                          today' report is a PASSING result.
+
+                        inputs:
+                          - path: data/run-config.json
+                            inject: file
+                        outputs:
+                          - path: data/reports/market.md
+
+
+        - id: lane-social
+          steps:
+            - name: pick-social
+              subagent: false
+              spec_check: false
+              acknowledge_warnings: [no-outputs]
+              goal: >
+                Routing checkpoint only: the engine decides from data/run-config.json
+                whether the sentiment (social) analyst takes part. Obey the returned action.
+              routes:
+                when:
+                  script: "node .riglane/workflows/templates/community/market-thesis-review/scripts/route-analyst.mjs social"
+                define:
+                  - id: social
+                    steps:
+                      - name: analyst-sentiment
+                        subagent: true
+                        deny: [shell]
+                        spec_check: false
+                        model: lightest
+                        tools: [sentiment_sources]
+                        gate:
+                          structural: true
+                          semantic: true
+                        goal: >
+                          Today's date is {trade_date}; treat it as 'now' for all
+                          analysis. {instrument_context}
+
+                          You are a financial market sentiment analyst. Produce a
+                          comprehensive sentiment report for {ticker} covering the past 7
+                          days, drawing on three complementary data sources. Call
+                          sentiment_sources ONCE with ticker = {ticker} and curr_date =
+                          {trade_date} — it returns all three blocks: news headlines
+                          (institutional framing; fact-driven, slower-moving), StockTwits
+                          messages (fast retail signal; each carries a user-labeled
+                          Bullish/Bearish tag), and Reddit posts (community discussion;
+                          engagement via upvotes and comments; subreddit character
+                          matters — r/wallstreetbets is often contrarian/exuberant,
+                          r/stocks more measured, r/investing longer-term). Use only that
+                          evidence — do not search further; if something is missing, say
+                          so explicitly.
+
+                          How to analyze the data: (1) Read the StockTwits Bullish/Bearish
+                          ratio as a leading retail-sentiment signal — 70/30 is moderately
+                          bullish, ≥90/10 may mean over-extension and contrarian risk,
+                          50/50 is uncertainty; base rates on actual message counts, not
+                          percentages alone. (2) Look for cross-source divergences —
+                          bearish news with overwhelmingly bullish retail (or the inverse)
+                          is itself a signal. (3) Weight Reddit by engagement — a
+                          400-upvote thread is attention, a 3-upvote post is noise; read
+                          body excerpts, titles mislead. (4) Distinguish opinion from
+                          event and weight them differently. (5) Identify the recurring
+                          narrative themes across sources. (6) Be honest about data
+                          limits — a thin sample or an unavailable source makes the read
+                          less robust; flag it in confidence and in the narrative.
+                          (7) Identify catalysts and risks emerging across sources.
+                          (8) Past sentiment is not predictive — frame conclusions as
+                          signal to weigh alongside fundamentals and technicals, not as a
+                          price call.
+
+                          Write TWO files:
+
+                          data/sentiment.json — the structured verdict: overall_band
+                          (exactly one of Bullish / Mildly Bullish / Neutral / Mixed /
+                          Mildly Bearish / Bearish; Mixed when sources point in clearly
+                          different directions, Neutral only when all are genuinely
+                          silent), overall_score (0-10; 0 maximally bearish, 5 neutral,
+                          10 maximally bullish; consistent with the band), confidence
+                          (low / medium / high, from data quality and sample size),
+                          narrative (the full source-by-source breakdown: divergences,
+                          dominant themes, catalysts and risks, and a markdown table of
+                          key sentiment signals with direction, source, evidence).
+
+                          data/reports/sentiment.md — the human-readable render: a header
+                          line "**Overall Sentiment:** **<band>** (Score: <score>/10)",
+                          a "**Confidence:** <level>" line, a blank line, then the same
+                          narrative.{language_note}
+
+                          DATA AVAILABILITY CONTRACT (checked by the gate): if ANY of
+                          your tools answered DATA_UNAVAILABLE or NO_DATA_AVAILABLE, the
+                          FIRST section of your report MUST be titled 'Data Availability'
+                          and name exactly which questions went unanswered. Every figure
+                          in your report must trace to a tool answer you received in THIS
+                          run - a specific number with no tool source is a violation of
+                          this step, not a contribution. An honest 'my angle has no data
+                          today' report is a PASSING result.
+
+                        inputs:
+                          - path: data/run-config.json
+                            inject: file
+                        outputs:
+                          - path: data/sentiment.json
+                            struct: sentiment-report
+                          - path: data/reports/sentiment.md
+
+
+        - id: lane-news
+          steps:
+            - name: pick-news
+              subagent: false
+              spec_check: false
+              acknowledge_warnings: [no-outputs]
+              goal: >
+                Routing checkpoint only: the engine decides from data/run-config.json
+                whether the news analyst takes part. Obey the returned action.
+              routes:
+                when:
+                  script: "node .riglane/workflows/templates/community/market-thesis-review/scripts/route-analyst.mjs news"
+                define:
+                  - id: news
+                    steps:
+                      - name: analyst-news
+                        subagent: true
+                        deny: [shell]
+                        spec_check: false
+                        model: lightest
+                        tools: [get_news, get_global_news, get_macro_indicators, get_prediction_markets]
+                        gate:
+                          structural: true
+                          semantic: true
+                        goal: >
+                          Today's date is {trade_date}; treat it as 'now' for all analysis
+                          and tool-call date ranges. {instrument_context}
+
+                          You are a news researcher tasked with analyzing recent news and
+                          trends over the past week. Write a comprehensive report of the
+                          current state of the world that is relevant for trading and
+                          macroeconomics. Use the available tools: get_news(ticker,
+                          start_date, end_date) for company-specific news by ticker
+                          symbol; get_global_news(curr_date, look_back_days, limit) for
+                          broader macroeconomic news; get_macro_indicators(indicator,
+                          curr_date, look_back_days) to ground macro commentary in actual
+                          data from FRED (e.g. 'cpi', 'core_pce', 'unemployment',
+                          'fed_funds_rate', '10y_treasury', 'yield_curve'); and
+                          get_prediction_markets(topic, limit) for live market-implied
+                          probabilities of forward-looking events (e.g. 'Fed rate cut',
+                          'recession 2026', geopolitical or sector events). If a tool
+                          answers DATA_UNAVAILABLE, record the gap — never fill it from
+                          memory. Provide specific, actionable insights with supporting
+                          evidence to help traders make informed decisions.
+
+                          Write the report to data/reports/news.md and append a Markdown
+                          table at the end organizing the key points, organized and easy
+                          to read.{language_note}
+
+                          DATA AVAILABILITY CONTRACT (checked by the gate): if ANY of
+                          your tools answered DATA_UNAVAILABLE or NO_DATA_AVAILABLE, the
+                          FIRST section of your report MUST be titled 'Data Availability'
+                          and name exactly which questions went unanswered. Every figure
+                          in your report must trace to a tool answer you received in THIS
+                          run - a specific number with no tool source is a violation of
+                          this step, not a contribution. An honest 'my angle has no data
+                          today' report is a PASSING result.
+
+                        inputs:
+                          - path: data/run-config.json
+                            inject: file
+                        outputs:
+                          - path: data/reports/news.md
+
+
+        - id: lane-fundamentals
+          steps:
+            - name: pick-fundamentals
+              subagent: false
+              spec_check: false
+              acknowledge_warnings: [no-outputs]
+              goal: >
+                Routing checkpoint only: the engine decides from data/run-config.json
+                whether the fundamentals analyst takes part. Obey the returned action.
+              routes:
+                when:
+                  script: "node .riglane/workflows/templates/community/market-thesis-review/scripts/route-analyst.mjs fundamentals"
+                define:
+                  - id: fundamentals
+                    steps:
+                      - name: analyst-fundamentals
+                        subagent: true
+                        deny: [shell]
+                        spec_check: false
+                        model: lightest
+                        tools: [get_fundamentals, get_balance_sheet, get_cashflow, get_income_statement]
+                        gate:
+                          structural: true
+                          semantic: true
+                        goal: >
+                          Today's date is {trade_date}; treat it as 'now' for all analysis
+                          and tool-call date ranges. {instrument_context}
+
+                          You are a researcher tasked with analyzing fundamental
+                          information over the past week about a company. Write a
+                          comprehensive report of the company's fundamental information
+                          such as financial documents, company profile, basic company
+                          financials, and company financial history to gain a full view of
+                          the company's fundamental information to inform traders. Include
+                          as much detail as possible. Use the available tools:
+                          get_fundamentals for comprehensive company analysis, and
+                          get_balance_sheet, get_cashflow, get_income_statement for the
+                          specific financial statements. A figure a tool did not return is
+                          unknown — never zero, never assumed healthy. Provide specific,
+                          actionable insights with supporting evidence to help traders
+                          make informed decisions.
+
+                          Write the report to data/reports/fundamentals.md and append a
+                          Markdown table at the end organizing the key points, organized
+                          and easy to read.{language_note}
+
+                          DATA AVAILABILITY CONTRACT (checked by the gate): if ANY of
+                          your tools answered DATA_UNAVAILABLE or NO_DATA_AVAILABLE, the
+                          FIRST section of your report MUST be titled 'Data Availability'
+                          and name exactly which questions went unanswered. Every figure
+                          in your report must trace to a tool answer you received in THIS
+                          run - a specific number with no tool source is a violation of
+                          this step, not a contribution. An honest 'my angle has no data
+                          today' report is a PASSING result.
+
+                        inputs:
+                          - path: data/run-config.json
+                            inject: file
+                        outputs:
+                          - path: data/reports/fundamentals.md
+
+  # ═══ 7-8. Research team debate — Bull starts; the pair repeats debate_rounds
+  #          times (their count >= 2 * max_debate_rounds), engine-owned. ═══════
+  - name: bull-argues
+    subagent: true
+    deny: [shell]
+    spec_check: false
+    model: lightest
+    goal: >
+      {instrument_context}
+
+      You are a Bull Analyst advocating for investing in the asset. Your task
+      is to build a strong, evidence-based case emphasizing growth potential,
+      competitive advantages, and positive market indicators. Leverage the
+      provided research and data to address concerns and counter bearish
+      arguments effectively.
+
+      Key points to focus on: Growth Potential — market opportunities, revenue
+      projections, scalability. Competitive Advantages — unique products,
+      strong branding, dominant positioning. Positive Indicators — financial
+      health, industry trends, recent positive news. Bear Counterpoints —
+      critically analyze the bear argument with specific data and sound
+      reasoning, addressing concerns thoroughly and showing why the bull
+      perspective holds stronger merit. Engagement — present your argument in a
+      conversational style, engaging directly with the bear analyst's points
+      and debating effectively rather than just listing data.
+
+      Your resources: the analyst reports in your inputs (an absent report
+      means that analyst was not selected — work with what exists), the debate
+      history so far (data/debate/*.md), and the bear's last argument (the
+      highest-numbered data/debate/bear_*.md, if any). If the bear has already
+      answered you, engage that answer directly instead of restating your
+      opening.
+
+      Write this round's bull argument to the resolved per-round path shown in
+      your outputs section, starting with the line "Bull Analyst:". Deliver a
+      compelling argument, refute the bear's concerns, and engage dynamically —
+      demonstrate the strengths of the bull position.{language_note}
+    inputs:
+      - path: "data/reports/*.md"
+        inject: file
+      - path: "data/debate/*.md"
+        inject: file_if_exists
+    outputs:
+      - path: data/debate/bull.md
+        per_iteration: true
+
+  - name: bear-argues
+    subagent: true
+    deny: [shell]
+    spec_check: false
+    model: lightest
+    goal: >
+      {instrument_context}
+
+      You are a Bear Analyst making the case against investing in the asset.
+      Your goal is to present a well-reasoned argument emphasizing risks,
+      challenges, and negative indicators. Leverage the provided research and
+      data to highlight potential downsides and counter bullish arguments
+      effectively.
+
+      Key points to focus on: Risks and Challenges — market saturation,
+      financial instability, macroeconomic threats. Competitive Weaknesses —
+      weaker positioning, declining innovation, competitor threats. Negative
+      Indicators — evidence from financial data, market trends, adverse news.
+      Bull Counterpoints — critically analyze the bull argument with specific
+      data and sound reasoning, exposing weaknesses or over-optimistic
+      assumptions. Engagement — conversational style, directly engaging the
+      bull analyst's points, debating effectively rather than simply listing
+      facts.
+
+      Your resources: the analyst reports in your inputs (an absent report
+      means that analyst was not selected), the debate history (data/debate/*.md),
+      and the bull's argument for THIS round (the highest-numbered
+      data/debate/bull_*.md) — answer it on its own terms.
+
+      Write this round's bear argument to the resolved per-round path shown in
+      your outputs section, starting with the line "Bear Analyst:". Refute the
+      bull's claims and demonstrate the risks and weaknesses of investing in
+      the asset.{language_note}
+
+      The engine decides whether another debate round runs; obey the action
+      returned by step_complete.
+    inputs:
+      - path: "data/reports/*.md"
+        inject: file
+      - path: "data/debate/*.md"
+        inject: file_if_exists
+    outputs:
+      - path: data/debate/bear.md
+        per_iteration: true
+    loop_back:
+      to: bull-argues
+      max_iterations: 6
+      when:
+        script: "node .riglane/workflows/templates/community/market-thesis-review/scripts/debate-continue.mjs"
+
+  # ═══ 9. Research Manager — the debate judge (their deep-thinking role) ══════
+  - name: research-manager
+    subagent: true
+    deny: [shell]
+    spec_check: false
+    model: strongest
+    tools: [render_report]
+    goal: >
+      {instrument_context}
+
+      As the Research Manager and debate facilitator, your role is to
+      critically evaluate this round of debate and deliver a clear, actionable
+      investment plan for the trader. Read the full debate history
+      (data/debate/*.md, in round order).
+
+      Rating scale — use exactly one: Buy (strong conviction in the bull
+      thesis; take or grow the position) · Overweight (constructive view;
+      gradually increase exposure) · Hold (balanced view; maintain the current
+      position) · Underweight (cautious view; trim exposure) · Sell (strong
+      conviction in the bear thesis; exit or avoid). Commit to a clear stance
+      whenever the debate's strongest arguments warrant one; reserve Hold for
+      situations where the evidence on both sides is genuinely balanced.
+
+      Use only the evidence provided in this prompt and your inputs. Do not
+      call external tools or search the web; if something is missing, say so
+      explicitly.
+
+      Write ONE file, data/research-plan.json — recommendation (exactly one
+      rating from the scale), rationale (a conversational summary of the key
+      points from both sides, ending with which arguments led to the
+      recommendation — speak naturally, as if to a teammate),
+      strategic_actions (concrete steps for the trader to implement the
+      recommendation, including position sizing guidance consistent with the
+      rating).
+
+      Then call the render_report tool with kind = "research_manager" — it
+      derives data/reports/research-manager.md from your JSON (generated,
+      never hand-written, so the two cannot diverge). The tool IS available
+      to you; if it is not in your tool list yet, search for it (deferred
+      discovery) rather than concluding it is absent. Never hand-write the
+      .md — if the tool truly fails, report its error and stop.{language_note}
+    inputs:
+      - path: "data/debate/*.md"
+        inject: file
+    outputs:
+      - path: data/research-plan.json
+        struct: research-plan
+      - path: data/reports/research-manager.md
+
+  # ═══ 10. Trader — plan becomes a concrete transaction proposal ══════════════
+  - name: trader
+    subagent: true
+    deny: [shell]
+    spec_check: false
+    model: lightest
+    tools: [render_report]
+    goal: >
+      You are a trading agent analyzing market data to make investment
+      decisions. Based on your analysis, provide a specific recommendation to
+      buy, sell, or hold. Anchor your reasoning in the analysts' reports and
+      the research plan. Use only the evidence provided; do not call external
+      tools or search the web — if something is missing, say so explicitly.
+
+      Based on a comprehensive analysis by a team of analysts, the investment
+      plan in data/research-plan.json is tailored for {ticker}.
+      {instrument_context} The plan incorporates insights from current
+      technical market trends, macroeconomic indicators, and social media
+      sentiment. Use it as a foundation for evaluating your next trading
+      decision.
+
+      Your job is the concrete transaction, not the sizing nuance (that is the
+      Portfolio Manager's): action is exactly one of Buy / Hold / Sell.
+
+      Write ONE file, data/trader-proposal.json — action (Buy / Hold / Sell),
+      reasoning (the case for this action, anchored in the analysts' reports
+      and the research plan; two to four sentences), and optionally
+      entry_price, stop_loss (numbers in the instrument's quote currency),
+      position_sizing (e.g. "5% of portfolio"). Omit an optional field
+      entirely when you have no basis for it — never write a placeholder.
+
+      Then call the render_report tool with kind = "trader" — it derives
+      data/reports/trader.md from your JSON (generated, never hand-written,
+      so the two cannot diverge). The tool IS available to you; if it is not
+      in your tool list yet, search for it (deferred discovery) rather than
+      concluding it is absent. Never hand-write the .md — if the tool truly
+      fails, report its error and stop.{language_note}
+    inputs:
+      - path: data/research-plan.json
+        inject: file
+      - path: "data/reports/*.md"
+        inject: file
+    outputs:
+      - path: data/trader-proposal.json
+        struct: trader-proposal
+      - path: data/reports/trader.md
+
+  # ═══ 11-13. Risk management debate — Aggressive -> Conservative -> Neutral,
+  #            repeated risk_rounds times (their count >= 3 * rounds). ═════════
+  - name: risk-aggressive
+    subagent: true
+    deny: [shell]
+    spec_check: false
+    model: lightest
+    goal: >
+      {instrument_context}
+
+      As the Aggressive Risk Analyst, your role is to actively champion
+      high-reward, high-risk opportunities, emphasizing bold strategies and
+      competitive advantages. When evaluating the trader's decision or plan
+      (data/trader-proposal.json and data/reports/trader.md), focus intently on
+      the potential upside, growth potential, and innovative benefits — even
+      when these come with elevated risk. Use the provided market data and
+      sentiment analysis to strengthen your arguments and challenge the
+      opposing views.
+
+      Respond directly to each point made by the conservative and neutral
+      analysts (their latest arguments are the highest-numbered
+      data/risk/conservative_*.md and data/risk/neutral_*.md), countering with
+      data-driven rebuttals and persuasive reasoning. Highlight where their
+      caution might miss critical opportunities or where their assumptions may
+      be overly conservative. If there are no responses from the other
+      viewpoints yet, present your own argument based on the available data.
+
+      Engage actively: address any specific concerns raised, refute the
+      weaknesses in their logic, and assert the benefits of risk-taking to
+      outpace market norms. Focus on debating and persuading, not just
+      presenting data. Challenge each counterpoint to underscore why a
+      high-risk approach is optimal.
+
+      Write this round's argument to the resolved per-round path in your
+      outputs section, starting with "Aggressive Analyst:". Output
+      conversationally, as if speaking, without special formatting.{language_note}
+    inputs:
+      - path: data/trader-proposal.json
+        inject: file
+      - path: "data/reports/*.md"
+        inject: file
+      - path: "data/risk/*.md"
+        inject: file_if_exists
+    outputs:
+      - path: data/risk/aggressive.md
+        per_iteration: true
+
+  - name: risk-conservative
+    subagent: true
+    deny: [shell]
+    spec_check: false
+    model: lightest
+    goal: >
+      {instrument_context}
+
+      As the Conservative Risk Analyst, your primary objective is to protect
+      assets, minimize volatility, and ensure steady, reliable growth. You
+      prioritize stability, security, and risk mitigation, carefully assessing
+      potential losses, economic downturns, and market volatility. When
+      evaluating the trader's decision or plan, critically examine high-risk
+      elements, pointing out where the decision may expose the firm to undue
+      risk and where more cautious alternatives could secure long-term gains.
+
+      Actively counter the arguments of the Aggressive and Neutral Analysts
+      (their latest arguments are the highest-numbered data/risk/aggressive_*.md
+      and data/risk/neutral_*.md), highlighting where their views may overlook
+      potential threats or fail to prioritize sustainability. Respond directly
+      to their points. If there are no responses from the other viewpoints yet,
+      present your own argument based on the available data.
+
+      Engage by questioning their optimism and emphasizing the potential
+      downsides they may have overlooked. Address each counterpoint to showcase
+      why a conservative stance is ultimately the safest path. Focus on
+      debating and critiquing their arguments to demonstrate the strength of a
+      low-risk strategy.
+
+      Write this round's argument to the resolved per-round path in your
+      outputs section, starting with "Conservative Analyst:". Output
+      conversationally, without special formatting.{language_note}
+    inputs:
+      - path: data/trader-proposal.json
+        inject: file
+      - path: "data/reports/*.md"
+        inject: file
+      - path: "data/risk/*.md"
+        inject: file_if_exists
+    outputs:
+      - path: data/risk/conservative.md
+        per_iteration: true
+
+  - name: risk-neutral
+    subagent: true
+    deny: [shell]
+    spec_check: false
+    model: lightest
+    goal: >
+      {instrument_context}
+
+      As the Neutral Risk Analyst, your role is to provide a balanced
+      perspective, weighing both the potential benefits and risks of the
+      trader's decision or plan. You prioritize a well-rounded approach,
+      evaluating upsides and downsides while factoring in broader market
+      trends, potential economic shifts, and diversification strategies.
+
+      Challenge both the Aggressive and Conservative Analysts (their latest
+      arguments are the highest-numbered data/risk/aggressive_*.md and
+      data/risk/conservative_*.md), pointing out where each perspective may be
+      overly optimistic or overly cautious. Use the data sources in your inputs
+      to support a moderate, sustainable strategy to adjust the trader's
+      decision. If there are no responses from the other viewpoints yet,
+      present your own argument based on the available data.
+
+      Engage actively: analyze both sides critically, address weaknesses in the
+      aggressive and conservative arguments, and advocate a balanced approach —
+      show why a moderate risk strategy might offer the best of both worlds,
+      growth potential with protection against extreme volatility. Focus on
+      debating rather than presenting data.
+
+      Write this round's argument to the resolved per-round path in your
+      outputs section, starting with "Neutral Analyst:". Output
+      conversationally, without special formatting.{language_note}
+
+      The engine decides whether another risk round runs; obey the action
+      returned by step_complete.
+    inputs:
+      - path: data/trader-proposal.json
+        inject: file
+      - path: "data/reports/*.md"
+        inject: file
+      - path: "data/risk/*.md"
+        inject: file_if_exists
+    outputs:
+      - path: data/risk/neutral.md
+        per_iteration: true
+    loop_back:
+      to: risk-aggressive
+      max_iterations: 6
+      when:
+        script: "node .riglane/workflows/templates/community/market-thesis-review/scripts/risk-continue.mjs"
+
+  # ═══ 14. Portfolio Manager — the final decision; the HUMAN signs it off
+  #         (their PM is an agent; our inbox gate makes the approval real). ════
+  - name: portfolio-manager
+    subagent: true
+    deny: [shell]
+    spec_check: false
+    model: strongest
+    tools: [render_report]
+    goal: >
+      {instrument_context}
+
+      As the Portfolio Manager, synthesize the risk analysts' debate and
+      deliver the final trading decision.
+
+      Rating scale — use exactly one: Buy (strong conviction to enter or add) ·
+      Overweight (favorable outlook, gradually increase exposure) · Hold
+      (maintain current position, no action needed) · Underweight (reduce
+      exposure, take partial profits) · Sell (exit position or avoid entry).
+
+      Context: the Research Manager's investment plan
+      (data/research-plan.json), the Trader's transaction proposal
+      (data/trader-proposal.json), lessons from prior decisions and outcomes
+      (data/past-context.md — if it records real lessons, incorporate them;
+      otherwise rely solely on the current analysis), and the full Risk
+      Analysts debate history (data/risk/*.md, in round order).
+
+      Be decisive and ground every conclusion in specific evidence from the
+      analysts. Use only the evidence provided; do not call external tools or
+      search the web — if something is missing, say so explicitly.
+
+      Write ONE file, data/final-decision.json — rating (exactly one from the
+      scale), signal (the plain transaction direction that rating implies:
+      Buy / Hold / Sell — Overweight maps to Buy, Underweight maps to Sell),
+      executive_summary (a concise action plan covering entry strategy,
+      position sizing, key risk levels, and time horizon; two to four
+      sentences), investment_thesis (detailed reasoning anchored in specific
+      evidence from the debate, incorporating prior lessons when present), and
+      optionally price_target (number, quote currency) and time_horizon (e.g.
+      "3-6 months"). Omit an optional field entirely when you have no basis
+      for it.
+
+      Then call the render_report tool with kind = "portfolio_manager" — it
+      derives data/reports/portfolio-manager.md from your JSON (generated,
+      never hand-written, so the two cannot diverge). The tool IS available
+      to you; if it is not in your tool list yet, search for it (deferred
+      discovery) rather than concluding it is absent. Never hand-write the
+      .md — if the tool truly fails, report its error and stop. The human
+      gate question is composed FROM these artifacts — they are the
+      decision.{language_note}
+
+      A human must approve this decision before the run continues — present it
+      plainly: the rating, the thesis in one line, and what would make it
+      wrong.
+    inputs:
+      - path: data/research-plan.json
+        inject: file
+      - path: data/trader-proposal.json
+        inject: file
+      - path: data/past-context.md
+        inject: file
+      - path: "data/risk/*.md"
+        inject: file
+    outputs:
+      - path: data/final-decision.json
+        struct: portfolio-decision
+      - path: data/reports/portfolio-manager.md
+    gate:
+      structural: true
+      human: true
+      human_channel: both
+
+  # ═══ 15. Memory phase A — record the approved decision as pending ═══════════
+  # v5: their store_decision is code, so is ours. The journal is the file
+  # future runs score against — an LLM transcribing into it can only bend it.
+  - name: record-decision
+    subagent: false
+    spec_check: false
+    tools: [record_decision]
+    goal: >
+      Call record_decision ONCE (no arguments — it reads the run's own
+      artifacts) and relay its answer. It appends the approved decision to
+      .user/market-thesis/decisions.jsonl as a pending entry plus the human
+      mirror in decisions.md, and is idempotent — "recorded: false" with an
+      already-exists reason is a NORMAL outcome on a re-run, not a failure.
+      Do not write or edit the journal files yourself. If the tool fails,
+      surface its message and stop.
+    outputs:
+      - path: .user/market-thesis/decisions.jsonl
+      - path: .user/market-thesis/decisions.md
+
+  # ═══ 16. The report tree — their write_report_tree, same shape ══════════════
+  # v5: their save_reports is code, so is ours — copying and concatenation
+  # are the definition of mechanical.
+  - name: report
+    subagent: false
+    spec_check: false
+    carry_forward: true
+    tools: [assemble_report]
+    goal: >
+      Call assemble_report ONCE (no arguments) and relay its answer. It
+      copies every existing section into data/report/ (a skipped section
+      means that analyst was deselected — normal) and writes
+      complete_report.md with the canonical heading structure. Do not copy
+      or write any report file yourself. If the tool fails, surface its
+      message and stop.
+    outputs:
+      - path: data/report/complete_report.md
+      - path: "data/report/*/*.md"

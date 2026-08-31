@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>riglane</title>
+<meta name="description" content="riglane — a workflow control plane for AI agents: declared steps, hard gates, provable runs. Runs on the agent host you already use.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .hero { max-width: 1200px; margin: 0 auto; padding: 84px 24px 30px; display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: center; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 48px; } }
+  .hero .hero-mark { height: 87px; width: auto; margin: 0 0 12px; }
+  .hero .tag { font-size: 21px; font-weight: 600; margin: 0 0 14px; letter-spacing: -.01em; }
+  .hero p.lead { color: var(--muted); font-size: 16px; margin: 0 0 22px; max-width: 46ch; }
+  .hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  .install { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 14px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 10px 16px; }
+  .install .dollar { color: var(--brand); user-select: none; }
+  .hero figure { margin: 0; }
+  .hero figure img { width: 100%; border-radius: 14px; border: 1px solid var(--line); }
+  .hosts { max-width: 1200px; margin: 0 auto; padding: 8px 24px 26px; display: flex; gap: 10px 22px;
+    flex-wrap: wrap; align-items: baseline; color: var(--muted); font-size: 13.5px; }
+  .hosts b { color: var(--ink); font-weight: 600; }
+  .feats { max-width: 1200px; margin: 0 auto; padding: 26px 24px 10px; display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .feats .card h3 { margin: 0 0 6px; font-size: 15.5px; color: var(--brand); }
+  .feats .card p { margin: 0; font-size: 14px; color: var(--muted); }
+  .strip { max-width: 1200px; margin: 34px auto 0; padding: 0 24px; }
+  .strip .in { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 26px 28px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .strip h2 { margin: 0 0 4px; font-size: 19px; }
+  .strip p { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+</style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="logo" href="/" aria-label="riglane home"><svg class="logomark" viewBox="0 0 100 22" aria-label="RIGLANE" role="img">
+    <defs><mask id="pxm">
+      <rect x="0" y="10" width="100" height="12" fill="#fff"/>
+      <rect x="0" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="4" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="16" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="30" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="38" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="54" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="56" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="68" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="78" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="92" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="98" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="2" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="4" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="12" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="22" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="28" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="30" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="32" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="36" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="40" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="44" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="46" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="48" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="54" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="64" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="78" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="82" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="84" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="88" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="94" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="0" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="2" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="4" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="6" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="18" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="20" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="22" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="24" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="28" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="30" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="32" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="34" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="36" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="38" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="40" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="48" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="50" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="52" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="56" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="58" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="62" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="64" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="66" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="68" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="70" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="72" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="74" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="76" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="78" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="80" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="84" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="86" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="88" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="92" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="94" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="96" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="0" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="2" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="4" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="6" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="8" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="10" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="12" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="14" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="16" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="18" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="22" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="24" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="26" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="28" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="30" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="32" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="34" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="36" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="40" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="42" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="44" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="46" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="48" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="52" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="58" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="62" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="64" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="66" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="68" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="70" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="72" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="74" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="76" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="78" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="80" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="82" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="84" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="86" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="88" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="90" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="92" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="94" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="96" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="98" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+    </mask></defs>
+    <text x="0" y="17" mask="url(#pxm)">RIGLANE</text>
+  </svg></a>
+  <a class="nav" href="/docs/">Docs</a>
+  <a class="nav" href="/try/">Try</a>
+  <a class="nav" href="/workflows/">Workflows</a>
+  <span class="spacer"></span>
+  <a class="icon" href="https://github.com/riglane/riglane" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  <a class="icon" href="https://www.npmjs.com/package/riglane" aria-label="npm" title="npm"><svg viewBox="0 0 24 24" style="width:27px;height:27px"><path d="M0 7.334v9.332h6.666v1.556H12v-1.556h12V7.334H0zm6.666 7.776H5.333v-4.665H3.999v4.665H1.335V8.89h5.331v6.22zm4.001 0v1.556H8.001V8.89h5.334v6.22h-2.668zm12-6.22v6.22h-1.334v-4.665h-1.333v4.665h-1.333v-4.665h-1.334v4.665h-2.666V8.89h8z"/><path d="M10.665 10.445h1.336v3.109h-1.336z"/></svg></a>
+  <a class="cta" href="/docs/">Get started</a>
+</div></header>
+
+<section class="hero">
+  <div>
+    <svg class="logomark hero-mark" viewBox="0 0 100 22" aria-label="RIGLANE" role="img">
+    <defs><mask id="pxmh">
+      <rect x="0" y="10" width="100" height="12" fill="#fff"/>
+      <rect x="0" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="4" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="16" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="30" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="38" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="54" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="56" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="68" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="78" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="92" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="98" y="2" width="2" height="2" fill="#fff" opacity="0.3"/>
+      <rect x="2" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="4" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="12" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="22" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="28" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="30" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="32" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="36" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="40" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="44" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="46" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="48" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="54" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="64" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="78" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="82" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="84" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="88" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="94" y="4" width="2" height="2" fill="#fff" opacity="0.5"/>
+      <rect x="0" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="2" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="4" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="6" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="18" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="20" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="22" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="24" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="28" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="30" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="32" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="34" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="36" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="38" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="40" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="48" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="50" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="52" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="56" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="58" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="62" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="64" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="66" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="68" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="70" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="72" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="74" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="76" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="78" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="80" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="84" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="86" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="88" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="92" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="94" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="96" y="6" width="2" height="2" fill="#fff" opacity="0.7"/>
+      <rect x="0" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="2" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="4" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="6" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="8" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="10" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="12" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="14" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="16" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="18" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="22" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="24" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="26" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="28" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="30" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="32" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="34" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="36" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="40" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="42" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="44" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="46" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="48" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="52" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="58" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="62" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="64" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="66" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="68" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="70" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="72" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="74" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="76" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="78" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="80" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="82" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="84" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="86" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="88" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="90" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="92" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="94" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="96" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+      <rect x="98" y="8" width="2" height="2" fill="#fff" opacity="0.88"/>
+    </mask></defs>
+    <text x="0" y="17" mask="url(#pxmh)">RIGLANE</text>
+  </svg>
+    <p class="tag">A workflow control plane for AI agents.</p>
+    <p class="lead">Declared steps. Hard gates between them. Runs you can prove —
+      who did what, what was checked, who signed off. The engine runs on the
+      agent host you already use; no LLM API key, no cloud.</p>
+    <div class="ctas">
+      <a class="btn" href="/docs/">Get started</a>
+      <a class="btn ghost" href="/try/">Try the Studio — no install</a>
+    </div>
+    <span class="install"><span class="dollar">$</span> npm install -g riglane</span>
+  </div>
+  <figure>
+    <img src="/docs/figures/run-anatomy.svg?v=6" alt="Anatomy of a run: the engine owns the control flow — steps pass gates, the trace records everything, a human gate delivers its question to the Inbox and the answer resumes the run.">
+  </figure>
+</section>
+
+<div class="hosts">
+  <span>Identical behavior on</span>
+  <b>Claude Code</b><b>Cursor</b><b>Codex</b><b>OpenCode</b><b>GitHub Copilot</b><b>Gemini CLI</b>
+</div>
+
+<section class="feats">
+  <div class="card"><h3>Gates, not vibes</h3>
+    <p>A step cannot be stamped complete unless its gate actually passed — schema checks on
+    every handoff, script verdicts, human sign-off. The rules live in the engine, not in the prompt.</p></div>
+  <div class="card"><h3>Runs you can prove</h3>
+    <p>Every step, tool call, gate verdict and retry lands in a trace you can open and audit.
+    State is on disk: runs survive crashes, restarts and closed terminals.</p></div>
+  <div class="card"><h3>Humans in the loop, durably</h3>
+    <p>A decision waits in the Inbox for hours or days without losing state — the agent proposes,
+    the engine holds, the person disposes. All three leave evidence.</p></div>
+  <div class="card"><h3>Workflows worth sharing</h3>
+    <p>The <a href="/workflows/">catalog</a> shares workflows as pointers with byte-locked
+    capability inventories — you see every command a workflow can run before you install it.</p></div>
+</section>
+
+<section class="strip">
+  <div class="in">
+    <div>
+      <h2>See it working, right now</h2>
+      <p>The Workflow Studio, loaded with a real twelve-role research workflow — frozen mid-run,
+      waiting on a human signature. Click through the graph, the live trace and the Inbox.</p>
+    </div>
+    <a class="btn" href="/try/">Open the demo →</a>
+  </div>
+</section>
+
+<footer class="site"><div class="in">
+  <span>riglane · MIT</span>
+  <a href="/docs/">Docs</a>
+  <a href="/workflows/">Workflow catalog</a>
+  <a href="https://github.com/riglane/riglane">GitHub</a>
+  <a href="https://www.npmjs.com/package/riglane">npm</a>
+  <span style="margin-left:auto">catalog API: <code>/catalog/v1/index.json</code></span>
+</div></footer>
+</body>
+</html>
